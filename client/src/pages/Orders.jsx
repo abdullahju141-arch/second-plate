@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import Art from '../components/Art.jsx';
+import Photo from '../components/Photo.jsx';
 import Icon from '../components/Icon.jsx';
 import { ErrorNote, Spinner } from '../components/Layout.jsx';
-import { api, money, pickupStatus, plural, timeOf, useApi, useMeta, useNow, useTitle } from '../lib.js';
+import { api, money, pickupStatus, plural, timeOf, todayIn, useApi, useMeta, useNow, useTitle } from '../lib.js';
 
 const STATE = {
 	ready: ['live', 'Ready for pickup'],
@@ -12,10 +12,10 @@ const STATE = {
 	cancelled: ['muted', 'Cancelled'],
 };
 
-function dayOf(date, meta) {
-	const key = new Date(date).toLocaleDateString('en-CA', { timeZone: meta.timezone });
-	if (key === meta.today) return 'Today';
-	return new Date(date).toLocaleDateString('en-US', { timeZone: meta.timezone, weekday: 'short', day: 'numeric', month: 'short' });
+function dayOf(date, tz) {
+	const key = new Date(date).toLocaleDateString('en-CA', { timeZone: tz });
+	if (key === todayIn(tz)) return 'Today';
+	return new Date(date).toLocaleDateString('en-US', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 function Order({ r, meta, now, onCancel }) {
@@ -36,7 +36,7 @@ function Order({ r, meta, now, onCancel }) {
 	};
 	return (
 		<li className={`order ${active ? '' : 'order--done'}`}>
-			<Art kind={r.art} className="order__art" />
+			<Photo id={r.photo} art={r.art} width={160} height={160} className="order__art" />
 			<div className="order__body">
 				<div className="order__top">
 					<span className={`pill pill--${tone}`}>{label}</span>
@@ -51,7 +51,7 @@ function Order({ r, meta, now, onCancel }) {
 				<p className="order__when">
 					<Icon name="clock" size={14} />
 					<span>
-						{dayOf(r.pickupStart, meta)} {timeOf(r.pickupStart, meta.timezone)}–{timeOf(r.pickupEnd, meta.timezone)} · {r.qty} × bag · {money(r.total)}
+						{dayOf(r.pickupStart, r.timezone)} {timeOf(r.pickupStart, r.timezone)}–{timeOf(r.pickupEnd, r.timezone)} · {r.qty} × bag · {money(r.total, r.currency)}
 					</span>
 				</p>
 				{active && (
@@ -111,7 +111,7 @@ export default function Orders() {
 						<div className="impact">
 							<Icon name="leaf" size={22} />
 							<p>
-								You’ve rescued <strong>{plural(data.impact.bags, 'bag')}</strong> of food and saved <strong>{money(data.impact.saved)}</strong>.
+								You’ve rescued <strong>{plural(data.impact.bags, 'bag')}</strong> of food and saved <strong>{Object.entries(data.impact.saved).filter(([, v]) => v > 0).map(([cur, v]) => money(v, cur)).join(' + ') || money(0, meta.currency)}</strong>.
 							</p>
 						</div>
 					)}

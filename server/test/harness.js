@@ -8,7 +8,7 @@ import { createMemoryStore } from '../store/memory.js';
 import { ensureOffers } from '../store/index.js';
 
 export async function createHarness(overrides = {}) {
-	const config = { jwtSecret: 'test-secret', geminiApiKey: '', geminiModel: 'test-model', timezone: 'America/Chicago', ...overrides };
+	const config = { jwtSecret: 'test-secret', geminiApiKey: '', geminiModel: 'test-model', ...overrides };
 	const store = await createMemoryStore();
 	await ensureOffers(store, config);
 	const ctx = { store, config, chatLimiter: rateLimiter(1000, 60_000) };

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import OfferCard from '../components/OfferCard.jsx';
-import { api, navigate, useApi, useLocation, useNow, useTitle } from '../lib.js';
+import { CITY_COPY } from '../cities.js';
+import { api, getCity, navigate, useApi, useLocation, useMeta, useNow, useTitle } from '../lib.js';
 
-const STARTERS = ['What’s available right now?', 'Vegan food tonight', 'Cheap bagels near campus', 'Any sushi?', 'Halal dinner under $6', 'How does pickup work?'];
-const STORE_KEY = 'secondplate.pip';
+const storeKey = () => `secondplate.pip.${getCity()}`;
 
 function load() {
 	try {
-		const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
+		const saved = JSON.parse(sessionStorage.getItem(storeKey()) || 'null');
 		if (saved && Array.isArray(saved.messages)) return saved;
 	} catch {
 		// Ignore: start a fresh chat.
@@ -20,6 +20,8 @@ export default function Pip() {
 	useTitle('Ask Pip');
 	const now = useNow();
 	const { query } = useLocation();
+	const meta = useMeta();
+	const starters = CITY_COPY[meta.city].starters;
 	const status = useApi('/api/chat/status');
 	const [chat, setChat] = useState(load);
 	const [text, setText] = useState('');
@@ -29,7 +31,7 @@ export default function Pip() {
 
 	useEffect(() => {
 		try {
-			sessionStorage.setItem(STORE_KEY, JSON.stringify({ messages: chat.messages.slice(-20), context: chat.context }));
+			sessionStorage.setItem(storeKey(), JSON.stringify({ messages: chat.messages.slice(-20), context: chat.context }));
 		} catch {
 			// Private mode: the chat simply isn't kept.
 		}
@@ -85,11 +87,11 @@ export default function Pip() {
 
 			<div className="chat" aria-live="polite">
 				<div className="msg msg--assistant">
-					<p>Hi, I’m Pip. Tell me what you feel like eating, your budget, diet or neighbourhood, and I’ll find bags that are still available. I only ever show real listings.</p>
+					<p>Hi, I’m Pip. Tell me what you feel like eating, your budget, diet or neighbourhood in {meta.cityName}, and I’ll find bags that are still available. I only ever show real listings.</p>
 				</div>
 				{chat.messages.length === 0 && (
 					<div className="chips">
-						{STARTERS.map((s) => (
+						{starters.map((s) => (
 							<button key={s} type="button" className="chip" onClick={() => send(s)}>
 								{s}
 							</button>
@@ -133,7 +135,7 @@ export default function Pip() {
 				<label htmlFor="pip-input" className="sr-only">
 					Message Pip
 				</label>
-				<input id="pip-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. vegetarian dinner under $6 tonight" maxLength={500} autoComplete="off" />
+				<input id="pip-input" value={text} onChange={(e) => setText(e.target.value)} placeholder={CITY_COPY[meta.city].placeholder.replace("Ask Pip: ", "e.g. ")} maxLength={500} autoComplete="off" />
 				<button type="submit" className="btn btn--primary btn--icon" disabled={busy || !text.trim()} aria-label="Send">
 					<Icon name="send" size={20} />
 				</button>

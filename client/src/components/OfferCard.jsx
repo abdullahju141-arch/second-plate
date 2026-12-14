@@ -1,5 +1,5 @@
 import { money, pickupStatus, useMeta, windowText } from '../lib.js';
-import Art from './Art.jsx';
+import Photo from './Photo.jsx';
 import Icon from './Icon.jsx';
 
 export function DietTags({ dietary, meta, small }) {
@@ -28,7 +28,7 @@ export default function OfferCard({ offer, now, compact = false }) {
 	return (
 		<a href={`/bag/${offer.id}`} className={`card ${compact ? 'card--compact' : ''}`}>
 			<div className="card__media">
-				<Art kind={offer.art} />
+				<Photo id={offer.photo} art={offer.art} width={compact ? 480 : 560} height={compact ? 320 : 380} />
 				<span className="card__discount">−{offer.discount}%</span>
 				<LeftBadge left={offer.left} />
 			</div>
@@ -45,7 +45,7 @@ export default function OfferCard({ offer, now, compact = false }) {
 				<div className="card__foot">
 					<span className={`pill pill--${status.tone}`}>{status.text}</span>
 					<span className="price">
-						<s>{money(offer.value)}</s> <strong>{money(offer.price)}</strong>
+						<s>{money(offer.value, offer.currency)}</s> <strong>{money(offer.price, offer.currency)}</strong>
 					</span>
 				</div>
 			</div>

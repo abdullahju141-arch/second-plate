@@ -35,6 +35,7 @@ export function matches(doc, query) {
 				if (op === '$in' && !(Array.isArray(value) ? value.some((v) => arg.includes(v)) : arg.includes(value))) return false;
 				if (op === '$nin' && (Array.isArray(value) ? value.some((v) => arg.includes(v)) : arg.includes(value))) return false;
 				if (op === '$all' && !(Array.isArray(value) && arg.every((v) => value.includes(v)))) return false;
+				if (op === '$exists' && (value !== undefined && value !== null) !== Boolean(arg)) return false;
 				if (op === '$regex' && !new RegExp(arg, condition.$options || '').test(String(value ?? ''))) return false;
 			}
 		} else if (condition instanceof RegExp) {

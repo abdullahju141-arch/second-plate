@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import Art from '../components/Art.jsx';
+import Photo from '../components/Photo.jsx';
 import Icon from '../components/Icon.jsx';
 import { ErrorNote, Spinner } from '../components/Layout.jsx';
 import OfferCard, { DietTags, LeftBadge } from '../components/OfferCard.jsx';
-import { api, money, pickupStatus, useApi, useMeta, useNow, useTitle, windowText } from '../lib.js';
+import { api, money, setCity, pickupStatus, useApi, useMeta, useNow, useTitle, windowText } from '../lib.js';
 
 function Reserve({ offer, onReserved }) {
 	const { user, guest } = useAuth();
@@ -44,7 +44,7 @@ function Reserve({ offer, onReserved }) {
 					</button>
 				</div>
 				<button type="button" className="btn btn--primary btn--block" onClick={reserve} disabled={busy}>
-					{busy ? 'Reserving…' : `Reserve · ${money(offer.price * qty)}`}
+					{busy ? 'Reserving…' : `Reserve · ${money(offer.price * qty, offer.currency)}`}
 				</button>
 			</div>
 			{error && <ErrorNote>{error}</ErrorNote>}
@@ -69,7 +69,7 @@ function Confirmation({ reservation, meta }) {
 				{windowText({ date, pickupStart: reservation.pickupStart, pickupEnd: reservation.pickupEnd }, meta)}.
 			</p>
 			<p className="muted">
-				{reservation.qty} × {reservation.title} · {money(reservation.total)} to pay at pickup
+				{reservation.qty} × {reservation.title} · {money(reservation.total, reservation.currency)} to pay at pickup
 			</p>
 			<a href="/orders" className="btn btn--primary">
 				View my orders
@@ -95,6 +95,11 @@ export default function Bag({ id }) {
 		);
 	}
 	const { offer, more } = data;
+	// A shared link to a bag in another city switches the app to that city.
+	if (offer.city && offer.city !== meta.city) {
+		setTimeout(() => setCity(offer.city), 0);
+		return <div className="container page"><Spinner /></div>;
+	}
 	const status = pickupStatus(offer.pickupStart, offer.pickupEnd, now);
 
 	return (
@@ -104,7 +109,7 @@ export default function Bag({ id }) {
 			</a>
 			<div className="bag__layout">
 				<div className="bag__media">
-					<Art kind={offer.art} label={`Illustration: ${offer.title}`} />
+					<Photo id={offer.photo} art={offer.art} alt={`Example of food from ${offer.businessName}`} width={900} height={640} eager />
 					<span className="card__discount">−{offer.discount}%</span>
 				</div>
 				<div className="bag__info">
@@ -113,8 +118,8 @@ export default function Bag({ id }) {
 					</p>
 					<h1>{offer.title}</h1>
 					<div className="bag__price">
-						<strong>{money(offer.price)}</strong>
-						<s>{money(offer.value)} value</s>
+						<strong>{money(offer.price, offer.currency)}</strong>
+						<s>{money(offer.value, offer.currency)} value</s>
 						<LeftBadge left={offer.left} />
 					</div>
 					<div className="facts">

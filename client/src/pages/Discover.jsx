@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { ErrorNote, Spinner } from '../components/Layout.jsx';
 import OfferCard from '../components/OfferCard.jsx';
-import { navigate, plural, useApi, useLocation, useMeta, useNow, useTitle } from '../lib.js';
+import { money, navigate, plural, useApi, useLocation, useMeta, useNow, useTitle } from '../lib.js';
 
 const WHEN = [
 	['', 'Any time'],
@@ -15,6 +15,8 @@ const SORT = [
 	['cheapest', 'Lowest price'],
 	['discount', 'Biggest discount'],
 ];
+
+const PRICE_STEPS = { GBP: [3, 4, 5], USD: [5, 6, 7, 8], CAD: [5, 6, 7, 8], PKR: [300, 500, 700, 1000] };
 
 export default function Discover() {
 	useTitle('Discover');
@@ -41,7 +43,7 @@ export default function Discover() {
 		<div className="container page">
 			<div className="page__head">
 				<h1>Discover</h1>
-				<p>{loading ? 'Finding bags…' : data ? `${plural(data.total, 'bag')} available in ${meta.city}` : ''}</p>
+				<p>{loading ? 'Finding bags…' : data ? `${plural(data.total, 'bag')} available in ${meta.cityName}` : ''}</p>
 			</div>
 
 			<div className="segmented" role="group" aria-label="Pickup time">
@@ -105,9 +107,9 @@ export default function Discover() {
 							<span>Max price</span>
 							<select value={query.maxPrice || ''} onChange={(e) => set({ maxPrice: e.target.value })}>
 								<option value="">Any price</option>
-								{[4, 5, 6, 7].map((p) => (
+								{(PRICE_STEPS[meta.currency] || PRICE_STEPS.USD).map((p) => (
 									<option key={p} value={p}>
-										Up to ${p}
+										Up to {money(p, meta.currency)}
 									</option>
 								))}
 							</select>

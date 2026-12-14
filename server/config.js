@@ -25,7 +25,6 @@ export const config = {
 	jwtSecret: env.JWT_SECRET || '',
 	geminiApiKey: (env.GEMINI_API_KEY || '').trim(),
 	geminiModel: (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
-	timezone: (env.TIMEZONE || 'America/Chicago').trim(),
 };
 
 if (!config.jwtSecret) {

@@ -5,7 +5,6 @@
 
 export const APP = {
 	name: 'Second Plate',
-	city: 'Riverton',
 	email: 'hello@secondplate.example',
 };
 
@@ -23,7 +22,7 @@ export const FAQ = [
 	{
 		keys: ['pay', 'payment', 'card', 'cash', 'money'],
 		q: 'How do I pay?',
-		a: 'In this demo you reserve now and pay at pickup. A live version would take card payments when you reserve.',
+		a: 'You reserve in the app and pay at pickup, by card or cash at the shop. Prices are in the local currency.',
 	},
 	{
 		keys: ['pickup', 'pick up', 'collect', 'code', 'late', 'miss'],
@@ -41,6 +40,11 @@ export const FAQ = [
 		a: 'Each listing shows its dietary labels and likely allergens, but bags are a surprise, so if you have a serious allergy, check with the staff at pickup before eating anything.',
 	},
 	{
+		keys: ['city', 'cities', 'country', 'countries', 'where', 'available in', 'london', 'new york', 'toronto', 'lahore', 'uk', 'usa', 'canada', 'pakistan'],
+		q: 'Which cities is Second Plate in?',
+		a: 'London, New York, Toronto and Lahore. Switch city with the city button at the top of the app.',
+	},
+	{
 		keys: ['how many', 'limit', 'more than'],
 		q: 'How many bags can I reserve?',
 		a: 'Up to 2 of the same bag, so there is enough for everyone.',
@@ -48,7 +52,7 @@ export const FAQ = [
 	{
 		keys: ['business', 'restaurant join', 'sell', 'partner', 'list my', 'sign up my'],
 		q: 'Can my business join?',
-		a: `Businesses in Riverton can email ${'hello@secondplate.example'} to start listing their surplus food.`,
+		a: 'Cafés, bakeries, restaurants and grocers in London, New York, Toronto and Lahore can email hello@secondplate.example to start listing their surplus food.',
 	},
 ];
 

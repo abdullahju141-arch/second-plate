@@ -15,21 +15,45 @@ async function openOffer(h, extra = {}) {
 	return offers[0];
 }
 
-test('listings exist for today and tomorrow, and search only returns available bags', async () => {
+test('every city gets listings, and search stays inside one city', async () => {
 	const h = await createHarness();
-	const all = await h.store.offers.count({});
-	assert.ok(all >= 40);
-	const r = await h.call('GET', '/api/offers?dietary=vegan');
-	assert.equal(r.status, 200);
-	assert.ok(r.body.items.length > 0);
-	for (const item of r.body.items) {
-		assert.ok(item.dietary.includes('vegan'));
-		assert.ok(new Date(item.pickupEnd) > new Date());
-		assert.ok(item.left > 0);
+	for (const city of ['london', 'new-york', 'toronto', 'lahore']) {
+		assert.ok((await h.store.offers.count({ city })) >= 20, city);
+		const r = await h.call('GET', `/api/offers?city=${city}&limit=100`);
+		assert.equal(r.status, 200);
+		for (const item of r.body.items) {
+			assert.equal(item.city, city);
+			assert.ok(new Date(item.pickupEnd) > new Date());
+			assert.ok(item.left > 0);
+			assert.match(item.photo, /^\d+-[0-9a-f]+$/);
+		}
 	}
-	const meta = await h.call('GET', '/api/meta');
-	assert.equal(meta.body.city, 'Riverton');
-	assert.ok(meta.body.available > 0);
+	const vegan = await h.call('GET', '/api/offers?city=london&dietary=vegan&when=tomorrow');
+	assert.ok(vegan.body.items.length > 0);
+	for (const item of vegan.body.items) assert.ok(item.dietary.includes('vegan'));
+
+	const meta = await h.call('GET', '/api/meta?city=lahore');
+	assert.equal(meta.body.cityName, 'Lahore');
+	assert.equal(meta.body.currency, 'PKR');
+	assert.equal(meta.body.timezone, 'Asia/Karachi');
+	assert.equal((await h.call('GET', '/api/meta?city=atlantis')).body.city, 'london');
+	const cities = await h.call('GET', '/api/cities');
+	assert.deepEqual(cities.body.cities.map((c) => c.slug), ['london', 'new-york', 'toronto', 'lahore']);
+});
+
+test('savings are kept per currency', async () => {
+	const h = await createHarness();
+	const token = await guest(h);
+	const future = new Date(Date.now() + 3 * 3600_000);
+	for (const city of ['london', 'lahore']) {
+		const offer = await openOffer(h, { city });
+		await h.store.offers.update(offer.id, { pickupStart: future, pickupEnd: new Date(future.getTime() + 3600_000) });
+		assert.equal((await h.call('POST', '/api/reservations', { token, body: { offerId: offer.id, qty: 1 } })).status, 201);
+	}
+	const list = await h.call('GET', '/api/reservations', { token });
+	assert.deepEqual(Object.keys(list.body.impact.saved).sort(), ['GBP', 'PKR']);
+	assert.ok(list.body.impact.saved.PKR > 100);
+	assert.ok(list.body.impact.saved.GBP < 50);
 });
 
 test('reserve takes stock, enforces the limit, and cancel returns it once', async () => {
@@ -107,23 +131,33 @@ test('accounts: register, login, guest', async () => {
 
 test('Pip (keyword mode) searches real bags and never widens a diet', async () => {
 	const h = await createHarness();
-	const r = await h.call('POST', '/api/chat', { body: { message: 'vegan food please' } });
+	const r = await h.call('POST', '/api/chat', { body: { message: 'vegan food please', city: 'london' } });
 	assert.equal(r.status, 200);
 	assert.equal(r.body.mode, 'basic');
 	for (const o of r.body.offers) assert.ok(o.dietary.includes('vegan'));
 
-	// Nothing vegan in University Hill: Pip may widen the area but keeps "vegan".
-	const r2 = await h.call('POST', '/api/chat', { body: { message: 'vegan near campus' } });
+	// Nothing vegan in Camden: Pip may widen the area but keeps "vegan".
+	const r2 = await h.call('POST', '/api/chat', { body: { message: 'vegan food in camden tomorrow', city: 'london' } });
 	assert.ok(r2.body.offers.length > 0);
-	for (const o of r2.body.offers) assert.ok(o.dietary.includes('vegan'));
+	for (const o of r2.body.offers) {
+		assert.ok(o.dietary.includes('vegan'));
+		assert.equal(o.city, 'london');
+	}
 	assert.deepEqual(r2.body.filters.dietary, ['vegan']);
 	assert.match(r2.body.reply, /dietary/);
+
+	const lahore = await h.call('POST', '/api/chat', { body: { message: 'biryani under 1000 rupees tomorrow', city: 'lahore' } });
+	assert.ok(lahore.body.offers.length > 0);
+	for (const o of lahore.body.offers) assert.equal(o.city, 'lahore');
+
+	const where = await h.call('POST', '/api/chat', { body: { message: 'which cities are you in?' } });
+	assert.match(where.body.reply, /Toronto/);
 
 	const faq = await h.call('POST', '/api/chat', { body: { message: 'how do I pay?' } });
 	assert.match(faq.body.reply, /pay at pickup/);
 	assert.equal(faq.body.offers.length, 0);
 
-	const refine = await h.call('POST', '/api/chat', { body: { message: 'only under $5', context: { dietary: ['vegetarian'] } } });
+	const refine = await h.call('POST', '/api/chat', { body: { message: 'only under $5', city: 'new-york', context: { dietary: ['vegetarian'] } } });
 	for (const o of refine.body.offers) {
 		assert.ok(o.dietary.includes('vegetarian'));
 	}

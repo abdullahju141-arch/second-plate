@@ -14,6 +14,7 @@ const PATHS = {
 	filter: 'M4 6h16M7 12h10M10 18h4',
 	send: 'M4 12l16-8-6 16-2-6z',
 	check: 'M5 12l4.5 4.5L19 7',
+	chevron: 'M6 9l6 6 6-6',
 	info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5v-4m0-4h.01',
 };
 

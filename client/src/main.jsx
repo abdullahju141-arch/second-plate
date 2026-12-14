@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider } from './auth.jsx';
 import { ErrorNote, Footer, Spinner, TabBar, TopBar } from './components/Layout.jsx';
-import { MetaContext, onLinkClick, useApi, useLocation } from './lib.js';
+import { MetaContext, onLinkClick, useApi, useCity, useLocation } from './lib.js';
 import Account from './pages/Account.jsx';
 import Bag from './pages/Bag.jsx';
 import Discover from './pages/Discover.jsx';
@@ -31,8 +31,10 @@ function Page() {
 }
 
 function App() {
-	const meta = useApi('/api/meta', 'meta');
+	const city = useCity();
+	const meta = useApi('/api/meta', `meta:${city}`);
 	const { path } = useLocation();
+	const ready = meta.data && meta.data.city === city;
 	return (
 		<AuthProvider>
 			<MetaContext.Provider value={meta.data}>
@@ -40,7 +42,7 @@ function App() {
 					<a className="skip" href="#main">Skip to content</a>
 					<TopBar />
 					<main id="main">
-						{meta.data ? <Page /> : meta.error ? <div className="container page"><ErrorNote error={meta.error} /></div> : <div className="container page"><Spinner /></div>}
+						{ready ? <Page key={city} /> : meta.error ? <div className="container page"><ErrorNote error={meta.error} /></div> : <div className="container page"><Spinner /></div>}
 					</main>
 					{path !== '/pip' && <Footer />}
 					<TabBar />

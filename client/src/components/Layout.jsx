@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth.jsx';
-import { useLocation, useMeta } from '../lib.js';
+import { api, navigate, setCity, timeOf, useLocation, useMeta, useNow } from '../lib.js';
 import Icon from './Icon.jsx';
 
 const TABS = [
@@ -32,9 +33,7 @@ export function TopBar() {
 		<header className="topbar">
 			<div className="container topbar__inner">
 				<Logo />
-				<span className="city-chip" title="All times are Riverton time">
-					<Icon name="pin" size={15} /> {meta?.city || 'Riverton'}
-				</span>
+				<CityPicker meta={meta} />
 				<nav className="topnav" aria-label="Main">
 					{TABS.map((t) => (
 						<a key={t.href} href={t.href} className={t.match(path) ? 'active' : ''} aria-current={t.match(path) ? 'page' : undefined}>
@@ -44,6 +43,64 @@ export function TopBar() {
 				</nav>
 			</div>
 		</header>
+	);
+}
+
+/** City button with a menu of the four cities, their local time and live bag counts. */
+function CityPicker({ meta }) {
+	const [open, setOpen] = useState(false);
+	const [cities, setCities] = useState(null);
+	const ref = useRef(null);
+	const now = useNow(60_000);
+	const { path } = useLocation();
+
+	useEffect(() => {
+		if (!open) return undefined;
+		api('/api/cities').then((d) => setCities(d.cities)).catch(() => setCities([]));
+		const close = (e) => {
+			if (e.type === 'keydown' ? e.key === 'Escape' : !ref.current?.contains(e.target)) setOpen(false);
+		};
+		document.addEventListener('mousedown', close);
+		document.addEventListener('keydown', close);
+		return () => {
+			document.removeEventListener('mousedown', close);
+			document.removeEventListener('keydown', close);
+		};
+	}, [open]);
+
+	const choose = (slug) => {
+		setOpen(false);
+		setCity(slug);
+		// A bag page belongs to one city; go back to Discover in the new one.
+		if (path.startsWith('/bag/')) navigate('/');
+	};
+
+	return (
+		<div className="city" ref={ref}>
+			<button type="button" className="city-chip" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Change city">
+				<span aria-hidden="true">{meta?.flag}</span> {meta?.cityName || 'City'}
+				<Icon name="chevron" size={14} />
+			</button>
+			{open && (
+				<ul className="city__menu" role="listbox" aria-label="Choose your city">
+					{(cities || []).map((c) => (
+						<li key={c.slug}>
+							<button type="button" role="option" aria-selected={c.slug === meta?.city} className={c.slug === meta?.city ? 'active' : ''} onClick={() => choose(c.slug)}>
+								<span className="city__flag" aria-hidden="true">{c.flag}</span>
+								<span className="city__name">
+									<strong>{c.name}</strong>
+									<small>
+										{c.country} · {timeOf(now, c.timezone)}
+									</small>
+								</span>
+								<span className="city__count">{c.available} bags</span>
+							</button>
+						</li>
+					))}
+					{!cities && <li className="city__loading">Loading cities…</li>}
+				</ul>
+			)}
+		</div>
 	);
 }
 
@@ -66,9 +123,15 @@ export function Footer() {
 		<footer className="footer">
 			<div className="container footer__inner">
 				<p>
-					<strong>Second Plate</strong> is a portfolio demo by Muhammad Abdullah. Riverton and every business here are fictional, and no payments are taken.
+					<strong>Second Plate</strong> is a portfolio demo by Muhammad Abdullah. The cities are real; every shop, address and listing is fictional, and no payments are taken.
 				</p>
-				<p className="footer__tech">Built with MongoDB, Express, React and Node.js, plus Google Gemini for Pip.</p>
+				<p className="footer__tech">
+					Built with MongoDB, Express, React and Node.js, plus Google Gemini for Pip. Food photos from{' '}
+					<a href="https://unsplash.com/?utm_source=second_plate&utm_medium=referral" target="_blank" rel="noreferrer">
+						Unsplash
+					</a>{' '}
+					(example photos; real bags vary).
+				</p>
 			</div>
 		</footer>
 	);

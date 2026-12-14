@@ -7,7 +7,8 @@
  * bags that really exist.
  */
 
-import { CATEGORIES, CITY, DIETARY, NEIGHBOURHOODS } from '../data/seed-data.js';
+import { CATEGORIES, CITIES, DIETARY } from '../data/seed-data.js';
+import { cityOf } from './cities.js';
 import { APP, faqText } from '../data/faq.js';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -16,15 +17,19 @@ export function llmConfigured(config) {
 	return Boolean(config.geminiApiKey);
 }
 
-function systemPrompt(localTime) {
-	return `You are Pip, the assistant in ${APP.name}, an app where cafés, bakeries, restaurants and grocers in ${CITY} sell their end-of-day surplus food as discounted surprise bags.
-Your job is to understand what the user wants and reply with a JSON object only.
+const PRICE_HINT = { GBP: 'pounds (£). Bags usually cost £3 to £5', USD: 'US dollars ($). Bags usually cost $5 to $8', CAD: 'Canadian dollars ($). Bags usually cost $5 to $8', PKR: 'Pakistani rupees (Rs). Bags usually cost Rs 250 to Rs 800' };
 
-It is now ${localTime} in ${CITY}.
-Neighbourhoods: ${NEIGHBOURHOODS.map((n) => n.name).join(', ')}.
+function systemPrompt(city, localTime) {
+	const others = Object.values(CITIES).filter((c) => c.slug !== city.slug).map((c) => c.name).join(', ');
+	return `You are Pip, the assistant in ${APP.name}, an app where cafés, bakeries, restaurants and grocers sell their end-of-day surplus food as discounted surprise bags.
+The user is browsing ${city.name}, ${city.country}. Your job is to understand what they want and reply with a JSON object only.
+
+It is now ${localTime} in ${city.name}.
+Neighbourhoods in ${city.name}: ${city.neighbourhoods.map((n) => n.name).join(', ')}.
 Category keys: ${Object.keys(CATEGORIES).join(', ')}.
 Dietary keys: ${Object.keys(DIETARY).join(', ')}.
-Prices are in US dollars. Bags usually cost $3 to $7.
+Prices are in ${PRICE_HINT[city.currency]}. Write maxPrice as a plain number in that currency.
+The app also covers ${others}; if the user asks about another city, say they can switch city at the top of the app.
 
 Return this JSON shape:
 {
@@ -44,7 +49,7 @@ Return this JSON shape:
 }
 
 Rules:
-- intent "search": the user wants food or wants to see bags. Fill in only what they asked for; null for the rest. "vegetarian" also suits vegan food, but only set the diet the user named. "near campus" means University Hill. "for dinner" means tonight. "cheap" means sort cheapest. For "search", reply must be an empty string: the app writes the reply from the real results.
+- intent "search": the user wants food or wants to see bags. Fill in only what they asked for; null for the rest. Only set the diet the user named. Map local nicknames to the neighbourhoods above (e.g. "Brooklyn" means Williamsburg, "Defence" means DHA). "for dinner" means tonight. "cheap" means sort cheapest. For "search", reply must be an empty string: the app writes the reply from the real results.
 - If the user refines an earlier search ("cheaper", "what about Riverside", "only vegan"), combine it with the filters from the conversation so far.
 - intent "question": a question about how the app works, pickup, payment, cancelling, allergies or businesses joining. Answer in 1 to 3 short sentences using ONLY the app information below. If the answer is not there, say you are not sure and suggest emailing ${APP.email}.
 - intent "chat": greetings, thanks or anything else. Reply briefly and steer back to finding food.
@@ -61,7 +66,8 @@ ${faqText()}`;
  *
  * @returns {Promise<{intent:string, filters:object, reply:string}>}
  */
-export async function interpret(config, message, history = [], localTime = '') {
+export async function interpret(config, message, history = [], localTime = '', citySlug) {
+	const city = cityOf(citySlug);
 	const contents = [];
 	for (const turn of history.slice(-6)) {
 		const text = String(turn.text || '').slice(0, 600);
@@ -76,7 +82,7 @@ export async function interpret(config, message, history = [], localTime = '') {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.geminiApiKey },
 			body: JSON.stringify({
-				systemInstruction: { parts: [{ text: systemPrompt(localTime) }] },
+				systemInstruction: { parts: [{ text: systemPrompt(city, localTime) }] },
 				contents,
 				generationConfig: { temperature: 0.2, maxOutputTokens: 400, responseMimeType: 'application/json' },
 			}),

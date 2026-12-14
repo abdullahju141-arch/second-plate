@@ -1,3 +1,4 @@
+import { CITIES } from '../data/seed-data.js';
 /**
  * Reserving bags. Stock is taken with one atomic update that only succeeds if
  * enough bags are left, so two people can never get the last bag.
@@ -31,6 +32,10 @@ function view(r, now = new Date()) {
 		qty: r.qty,
 		total: r.total,
 		value: r.value,
+		city: r.city,
+		currency: r.currency || 'USD',
+		timezone: CITIES[r.city]?.timezone || 'America/Chicago',
+		photo: r.photo,
 		title: r.title,
 		businessName: r.businessName,
 		address: r.address,
@@ -76,6 +81,9 @@ export async function create(ctx, { body, user }) {
 			userId: user.id,
 			offerId: offer.id,
 			qty,
+			city: offer.city,
+			currency: offer.currency,
+			photo: offer.photo,
 			total: Math.round(offer.price * qty * 100) / 100,
 			value: offer.value * qty,
 			status: 'reserved',
@@ -102,14 +110,14 @@ export async function list({ store }, { user }) {
 	const items = rows.map((r) => view(r, now));
 	const order = { ready: 0, upcoming: 1, past: 2, cancelled: 3 };
 	items.sort((a, b) => order[a.state] - order[b.state] || (a.state === 'upcoming' || a.state === 'ready' ? new Date(a.pickupStart) - new Date(b.pickupStart) : new Date(b.pickupStart) - new Date(a.pickupStart)));
+	// Savings are kept per currency, so £ and Rs are never added together.
 	const kept = rows.filter((r) => r.status === 'reserved');
-	return ok({
-		items,
-		impact: {
-			bags: kept.reduce((n, r) => n + r.qty, 0),
-			saved: Math.round(kept.reduce((n, r) => n + (r.value || 0) - (r.total || 0), 0) * 100) / 100,
-		},
-	});
+	const saved = {};
+	for (const r of kept) {
+		const cur = r.currency || 'USD';
+		saved[cur] = Math.round(((saved[cur] || 0) + (r.value || 0) - (r.total || 0)) * 100) / 100;
+	}
+	return ok({ items, impact: { bags: kept.reduce((n, r) => n + r.qty, 0), saved } });
 }
 
 export async function cancel({ store }, { params, user }) {

@@ -2,11 +2,12 @@
 
 A working demo of a **food-waste marketplace**, like Too Good To Go. Bakeries, cafés, restaurants and grocers list the food they didn’t sell as discounted **surprise bags**. Customers reserve a bag, get a pickup code and collect it at closing time. **Pip**, the AI assistant (Google Gemini), finds bags from plain requests like “vegan food under $5 tonight”.
 
-> Riverton, its neighbourhoods and every business are fictional. No payments are taken: bags are paid at pickup.
+> Runs in four real cities: London (£), New York ($), Toronto (C$) and Lahore (Rs), each in its own time zone and currency. Every shop, address and listing is fictional, and no payments are taken: bags are paid at pickup. Food photos are free-licence example photos from Unsplash.
 
 ## What it does
 
 - **Live listings.** Every bag gets a fresh listing for today and tomorrow, with a pickup window in the city’s time zone, stock and a discount. Sold-out bags and ended pickup windows disappear on their own.
+- **Four cities.** The app picks a city from the browser's time zone, and the city menu shows each city's local time and live bag count. Links can carry `?city=lahore`.
 - **Discover.** Filter by time (now, tonight, tomorrow), category, diet (vegan, vegetarian, halal, gluten-free), neighbourhood and price, and sort by pickup time, price or discount. Filters live in the URL, so searches can be shared.
 - **Reserve and pick up.** Reserve 1 or 2 bags and get a code like `SP-C5JCV`. Cancel any time before pickup starts and the bag goes back on sale.
 - **No double-selling.** Stock is taken with one atomic database update that only succeeds if enough bags are left, so two people can never get the last bag. A double-tapped cancel returns the stock only once.
@@ -48,7 +49,6 @@ Open http://localhost:3000. With nothing in `.env` the app runs on in-memory dem
 | `GEMINI_API_KEY` | Google AI Studio key for Pip. Empty = keyword mode. |
 | `GEMINI_MODEL` | Default `gemini-3.5-flash-lite` |
 | `JWT_SECRET` | Long random text for signing log-ins. Required in production. |
-| `TIMEZONE` | The city’s time zone, default `America/Chicago` |
 
 ## Deploy for free (Render + MongoDB Atlas)
 

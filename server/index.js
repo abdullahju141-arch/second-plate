@@ -11,7 +11,7 @@ async function main() {
 		console.log(`Second Plate running on port ${config.port}`);
 		console.log(`  data: ${store.kind === 'mongo' ? `MongoDB (database "${config.mongoDb}")` : 'in-memory demo data (set MONGODB_URI to keep data)'}`);
 		console.log(`  Pip: ${config.geminiApiKey ? `Gemini (${config.geminiModel})` : 'basic keyword mode (set GEMINI_API_KEY for AI)'}`);
-		console.log(`  city time zone: ${config.timezone}; listings added at start-up: ${added}`);
+		console.log(`  cities: London, New York, Toronto, Lahore; listings added at start-up: ${added}`);
 	});
 
 	// New day, new bags: top up listings every 10 minutes even with no visitors.

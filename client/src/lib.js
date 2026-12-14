@@ -25,7 +25,17 @@ export function setToken(token) {
 	}
 }
 
-export async function api(path, { method = 'GET', body } = {}) {
+/** Requests that depend on the chosen city carry it automatically. */
+function withCity(path, method, body) {
+	if (method === 'GET' && /^\/api\/(meta|offers)(\?|$)/.test(path) && !/[?&]city=/.test(path)) {
+		return [`${path}${path.includes('?') ? '&' : '?'}city=${currentCity}`, body];
+	}
+	if (path === '/api/chat' && body && !body.city) return [path, { ...body, city: currentCity }];
+	return [path, body];
+}
+
+export async function api(rawPath, { method = 'GET', body: rawBody } = {}) {
+	const [path, body] = withCity(rawPath, method, rawBody);
 	const headers = { Accept: 'application/json' };
 	const token = getToken();
 	if (token) headers.Authorization = `Bearer ${token}`;
@@ -99,6 +109,65 @@ export function onLinkClick(event) {
 	navigate(href);
 }
 
+/* ---------- City ---------- */
+
+const CITY_KEY = 'secondplate.city';
+export const CITY_SLUGS = ['london', 'new-york', 'toronto', 'lahore'];
+
+/** Best first guess from the browser's time zone. */
+function guessCity() {
+	let tz = '';
+	try {
+		tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+	} catch {
+		// Fall through to the default.
+	}
+	if (/^Asia\/(Karachi|Kolkata|Calcutta|Dubai|Riyadh|Qatar)/.test(tz)) return 'lahore';
+	if (/^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns)/.test(tz)) return 'toronto';
+	if (/^(America|US)\//.test(tz)) return 'new-york';
+	return 'london';
+}
+
+let currentCity = (() => {
+	const fromUrl = new URLSearchParams(window.location.search).get('city');
+	if (CITY_SLUGS.includes(fromUrl)) {
+		try {
+			localStorage.setItem(CITY_KEY, fromUrl);
+		} catch {
+			// Private mode.
+		}
+		return fromUrl;
+	}
+	try {
+		const saved = localStorage.getItem(CITY_KEY);
+		if (CITY_SLUGS.includes(saved)) return saved;
+	} catch {
+		// Private mode.
+	}
+	return guessCity();
+})();
+const cityListeners = new Set();
+
+export const getCity = () => currentCity;
+
+export function setCity(slug) {
+	if (!CITY_SLUGS.includes(slug) || slug === currentCity) return;
+	currentCity = slug;
+	try {
+		localStorage.setItem(CITY_KEY, slug);
+	} catch {
+		// Private mode: the choice lasts for this visit.
+	}
+	cityListeners.forEach((fn) => fn());
+}
+
+export function useCity() {
+	return useSyncExternalStore((fn) => {
+		cityListeners.add(fn);
+		return () => cityListeners.delete(fn);
+	}, getCity);
+}
+
 /* ---------- City info (time zone, labels) ---------- */
 
 export const MetaContext = createContext(null);
@@ -116,7 +185,19 @@ export function useNow(intervalMs = 30_000) {
 
 /* ---------- Formatting ---------- */
 
-export const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+const SYMBOLS = { GBP: '£', USD: '$', CAD: '$', PKR: 'Rs ' };
+
+/** "£3.50", "$4.99", "Rs 450". Rupee prices have no decimals. */
+export function money(n, currency = 'USD') {
+	const v = Number(n || 0);
+	if (currency === 'PKR') return `Rs ${Math.round(v).toLocaleString('en-US')}`;
+	return `${SYMBOLS[currency] ?? ''}${v.toFixed(2)}`;
+}
+
+/** Today's "YYYY-MM-DD" in a time zone. */
+export function todayIn(tz, now = Date.now()) {
+	return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+}
 export const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 const fmtCache = new Map();
@@ -142,7 +223,8 @@ export function dayLabel(dateKeyStr, todayKey) {
 }
 
 export function windowText(offer, meta) {
-	return `${dayLabel(offer.date, meta.today)} ${timeOf(offer.pickupStart, meta.timezone)}–${timeOf(offer.pickupEnd, meta.timezone)}`;
+	const tz = offer.timezone || meta.timezone;
+	return `${dayLabel(offer.date, todayIn(tz))} ${timeOf(offer.pickupStart, tz)}–${timeOf(offer.pickupEnd, tz)}`;
 }
 
 function duration(ms) {
@@ -166,7 +248,7 @@ export function pickupStatus(start, end, now = Date.now()) {
 
 export function useTitle(title) {
 	useEffect(() => {
-		document.title = title ? `${title} · Second Plate` : 'Second Plate · Rescue good food in Riverton';
+		document.title = title ? `${title} · Second Plate` : 'Second Plate · Rescue surplus food near you';
 	}, [title]);
 }
 

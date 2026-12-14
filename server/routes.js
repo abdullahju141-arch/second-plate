@@ -9,6 +9,7 @@ import * as offers from './services/offers.js';
 import * as reservations from './services/reservations.js';
 
 export const routes = [
+	['GET', '/api/cities', offers.cities],
 	['GET', '/api/meta', offers.meta],
 	['GET', '/api/offers', offers.search],
 	['GET', '/api/offers/:id', offers.getOne],

@@ -11,6 +11,9 @@ const { Schema } = mongoose;
 const offerSchema = new Schema(
 	{
 		bagKey: { type: String, required: true },
+		city: { type: String, required: true, index: true },
+		currency: { type: String, required: true },
+		photo: String,
 		date: { type: String, required: true, index: true },
 		businessSlug: { type: String, required: true, index: true },
 		businessName: { type: String, required: true },
@@ -56,6 +59,9 @@ const reservationSchema = new Schema(
 		userId: { type: String, required: true, index: true },
 		offerId: { type: String, required: true, index: true },
 		qty: { type: Number, required: true, min: 1 },
+		city: String,
+		currency: String,
+		photo: String,
 		total: Number,
 		value: Number,
 		status: { type: String, enum: ['reserved', 'cancelled'], default: 'reserved', index: true },

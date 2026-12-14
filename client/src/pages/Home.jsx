@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import Art from '../components/Art.jsx';
+import { CITY_COPY } from '../cities.js';
+import Photo from '../components/Photo.jsx';
 import Icon from '../components/Icon.jsx';
 import { ErrorNote, Spinner } from '../components/Layout.jsx';
 import OfferCard from '../components/OfferCard.jsx';
 import { askPip, useApi, useMeta, useNow, useTitle } from '../lib.js';
 
-const SUGGESTIONS = ['Vegan food tonight', 'Something sweet under $5', 'Halal dinner in Riverside', 'Bread for tomorrow morning'];
 
 function Row({ title, subtitle, href, query, now }) {
 	const { data, error, loading } = useApi(`/api/offers?${query}&limit=8`);
@@ -39,6 +39,7 @@ export default function Home() {
 	const meta = useMeta();
 	const now = useNow();
 	const [text, setText] = useState('');
+	const copy = CITY_COPY[meta.city];
 
 	const submit = (e) => {
 		e.preventDefault();
@@ -51,7 +52,7 @@ export default function Home() {
 				<div className="container hero__grid">
 					<div className="hero__inner">
 					<p className="eyebrow">
-						<Icon name="leaf" size={16} /> Rescue good food in {meta.city}
+						<Icon name="leaf" size={16} /> Rescue good food in {meta.cityName}
 					</p>
 					<h1>
 						Tonight’s leftovers,
@@ -65,13 +66,13 @@ export default function Home() {
 						<label htmlFor="ask-input" className="sr-only">
 							Ask Pip what you feel like
 						</label>
-						<input id="ask-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask Pip: “vegan food under $5 tonight”" maxLength={300} autoComplete="off" />
+						<input id="ask-input" value={text} onChange={(e) => setText(e.target.value)} placeholder={copy.placeholder} maxLength={300} autoComplete="off" />
 						<button type="submit" className="btn btn--primary">
 							Ask
 						</button>
 					</form>
 					<div className="chips">
-						{SUGGESTIONS.map((s) => (
+						{copy.suggestions.map((s) => (
 							<button key={s} type="button" className="chip" onClick={() => askPip(s)}>
 								{s}
 							</button>
@@ -94,10 +95,9 @@ export default function Home() {
 					</dl>
 				</div>
 				<div className="hero__art" aria-hidden="true">
-					<Art kind="croissant" />
-					<Art kind="sushi" />
-					<Art kind="donut" />
-					<Art kind="basket" />
+					{copy.hero.map(([id, art], i) => (
+						<Photo key={id} id={id} art={art} width={480} height={i % 3 === 0 ? 600 : 420} eager />
+					))}
 				</div>
 				</div>
 			</section>

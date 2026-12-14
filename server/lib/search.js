@@ -4,7 +4,8 @@
  * nothing a visitor (or the AI) sends can reach the database unchecked.
  */
 
-import { CATEGORIES, DIETARY, NEIGHBOURHOODS } from '../data/seed-data.js';
+import { CATEGORIES, DIETARY } from '../data/seed-data.js';
+import { cityOf, money } from './cities.js';
 import { addDays, dateKey } from './time.js';
 
 export const SORTS = {
@@ -19,8 +20,6 @@ export const WHEN = {
 	tonight: 'tonight',
 	tomorrow: 'tomorrow',
 };
-
-const NEIGHBOURHOOD_NAMES = NEIGHBOURHOODS.map((n) => n.name);
 
 function hour(value) {
 	const n = Number(value);
@@ -37,8 +36,9 @@ export function stem(word) {
 	return w.slice(0, 30);
 }
 
-/** Validate raw filters (from the URL, the keyword parser or the AI). */
-export function normalizeFilters(raw = {}) {
+/** Validate raw filters (from the URL, the keyword parser or the AI) for one city. */
+export function normalizeFilters(raw = {}, citySlug) {
+	const city = cityOf(citySlug);
 	const f = {};
 	const category = String(raw.category || '').toLowerCase();
 	if (CATEGORIES[category]) f.category = category;
@@ -49,9 +49,9 @@ export function normalizeFilters(raw = {}) {
 	if (dietary.length) f.dietary = [...new Set(dietary)];
 
 	const maxPrice = Number(raw.maxPrice);
-	if (Number.isFinite(maxPrice) && maxPrice > 0) f.maxPrice = Math.min(Math.round(maxPrice * 100) / 100, 1000);
+	if (Number.isFinite(maxPrice) && maxPrice > 0) f.maxPrice = Math.min(Math.round(maxPrice * 100) / 100, 100000);
 
-	const hood = NEIGHBOURHOOD_NAMES.find((n) => n.toLowerCase() === String(raw.neighbourhood || '').trim().toLowerCase());
+	const hood = city.neighbourhoods.map((n) => n.name).find((n) => n.toLowerCase() === String(raw.neighbourhood || '').trim().toLowerCase());
 	if (hood) f.neighbourhood = hood;
 
 	const when = String(raw.when || '').toLowerCase();
@@ -69,13 +69,14 @@ export function normalizeFilters(raw = {}) {
 }
 
 /**
- * The database query for a set of filters. Only bags that still have stock
- * and whose pickup window has not ended are ever returned.
+ * The database query for a set of filters in one city. Only bags that still
+ * have stock and whose pickup window has not ended are ever returned.
  */
-export function buildQuery(filters, now, tz) {
-	const today = dateKey(now, tz);
+export function buildQuery(filters, now, citySlug) {
+	const city = cityOf(citySlug);
+	const today = dateKey(now, city.timezone);
 	const tomorrow = addDays(today, 1);
-	const query = { left: { $gt: 0 }, pickupEnd: { $gt: now }, date: { $in: [today, tomorrow] } };
+	const query = { city: city.slug, left: { $gt: 0 }, pickupEnd: { $gt: now }, date: { $in: [today, tomorrow] } };
 
 	if (filters.when === 'now') query.pickupStart = { $lte: new Date(now.getTime() + 60 * 60_000) };
 	if (filters.when === 'today') query.date = today;
@@ -99,8 +100,6 @@ export function buildQuery(filters, now, tz) {
 	return query;
 }
 
-export const money = (n) => `$${Number(n).toFixed(2)}`;
-
 function hourLabel(h) {
 	const hh = Math.floor(h);
 	const mm = Math.round((h - hh) * 60);
@@ -109,15 +108,15 @@ function hourLabel(h) {
 	return mm ? `${twelve}:${String(mm).padStart(2, '0')}${suffix}` : `${twelve}${suffix}`;
 }
 
-/** "vegan bakery bags in Old Town under $5, tonight" */
-export function describeFilters(f) {
+/** "vegan bakery bags in Shoreditch under £5, tonight" */
+export function describeFilters(f, citySlug) {
 	const words = [];
 	if (f.dietary?.length) words.push(f.dietary.map((d) => DIETARY[d].toLowerCase()).join(' and '));
 	if (f.q) words.push(f.q);
 	words.push(f.category ? `${CATEGORIES[f.category].toLowerCase()} bags` : 'bags');
 	let text = words.join(' ');
 	if (f.neighbourhood) text += ` in ${f.neighbourhood}`;
-	if (f.maxPrice) text += ` under ${money(f.maxPrice)}`;
+	if (f.maxPrice) text += ` under ${money(f.maxPrice, citySlug)}`;
 	const times = [];
 	if (f.when) times.push(WHEN[f.when]);
 	if (f.after !== undefined) times.push(`picked up after ${hourLabel(f.after)}`);

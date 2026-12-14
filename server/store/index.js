@@ -1,8 +1,8 @@
 /**
- * Pick the data store, and keep today's and tomorrow's listings in place.
+ * Pick the data store, and keep today's and tomorrow's listings in place in every city.
  */
 
-import { BUSINESSES } from '../data/seed-data.js';
+import { BUSINESSES, CITIES, PHOTOS } from '../data/seed-data.js';
 import { addDays, dateKey, zonedDate } from '../lib/time.js';
 import { createMemoryStore } from './memory.js';
 
@@ -15,12 +15,15 @@ export async function createStore(config) {
 	return createMemoryStore();
 }
 
-/** Build the listing for one bag template on one day. */
-export function offerFor(business, bag, date, tz) {
-	const pickupStart = zonedDate(date, bag.start, tz);
-	const pickupEnd = zonedDate(date, bag.end, tz);
+/** Build the listing for one bag template on one day (city time). */
+export function offerFor(business, bag, date) {
+	const city = CITIES[business.city];
+	const pickupStart = zonedDate(date, bag.start, city.timezone);
+	const pickupEnd = zonedDate(date, bag.end, city.timezone);
 	return {
-		bagKey: `${business.slug}/${bag.key}`,
+		bagKey: `${business.city}/${business.slug}/${bag.key}`,
+		city: business.city,
+		currency: city.currency,
 		date,
 		businessSlug: business.slug,
 		businessName: business.name,
@@ -29,6 +32,7 @@ export function offerFor(business, bag, date, tz) {
 		address: business.address,
 		about: business.about,
 		title: bag.title,
+		photo: PHOTOS[bag.photo] || '',
 		art: bag.art,
 		contents: bag.contents,
 		allergens: bag.allergens,
@@ -48,28 +52,27 @@ export function offerFor(business, bag, date, tz) {
 }
 
 /**
- * Make sure every bag has a listing for today and tomorrow (city time).
- * Safe to call often: it only adds what is missing.
+ * Make sure every bag in every city has a listing for that city's today and
+ * tomorrow. Safe to call often: it only adds what is missing.
  *
  * @returns {Promise<number>} How many listings were added.
  */
 export async function ensureOffers(store, config, now = new Date()) {
-	const today = dateKey(now, config.timezone);
-	const days = [today, addDays(today, 1)];
-	const existing = new Set((await store.offers.find({ date: { $in: days } })).map((o) => `${o.bagKey}@${o.date}`));
-	const missing = [];
-	for (const date of days) {
-		for (const business of BUSINESSES) {
-			for (const bag of business.bags) {
-				if (!existing.has(`${business.slug}/${bag.key}@${date}`)) {
-					missing.push(offerFor(business, bag, date, config.timezone));
-				}
-			}
+	const wanted = [];
+	const dates = new Set();
+	for (const business of BUSINESSES) {
+		const today = dateKey(now, CITIES[business.city].timezone);
+		for (const date of [today, addDays(today, 1)]) {
+			dates.add(date);
+			for (const bag of business.bags) wanted.push([business, bag, date]);
 		}
 	}
+	const existing = new Set((await store.offers.find({ date: { $in: [...dates] } })).map((o) => `${o.bagKey}@${o.date}`));
+	const missing = wanted.filter(([b, bag, date]) => !existing.has(`${b.city}/${b.slug}/${bag.key}@${date}`)).map(([b, bag, date]) => offerFor(b, bag, date));
 	if (missing.length) await store.offers.insertMany(missing);
-	// The memory store has no TTL index, so tidy up old days here.
+	// The memory store has no TTL index, so tidy up old days here. Listings from
+	// before cities existed (no city field) are removed too.
 	await store.offers.removeMany({ expiresAt: { $lt: now } });
+	await store.offers.removeMany({ city: { $exists: false } });
 	return missing.length;
 }
-

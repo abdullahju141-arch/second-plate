@@ -4,7 +4,8 @@
  * when the AI is busy.
  */
 
-import { FOOD_WORDS, NEIGHBOURHOODS } from '../data/seed-data.js';
+import { FOOD_WORDS } from '../data/seed-data.js';
+import { cityOf } from './cities.js';
 import { FAQ } from '../data/faq.js';
 import { stem } from './search.js';
 
@@ -15,6 +16,14 @@ const CATEGORY_WORDS = [
 	['dessert', /\b(desserts?|sweets?|sweet treats?|cakes?|donuts?|doughnuts?)\b/],
 	['restaurant', /\b(restaurants?|dinner|meals?|takeaways?|take-out|takeout)\b/],
 ];
+
+/** Local nicknames for neighbourhoods. */
+const ALIASES = {
+	london: [[/\b(east london|brick lane)\b/, 'Shoreditch'], [/\b(west end|covent garden)\b/, 'Soho']],
+	'new-york': [[/\bbrooklyn\b/, 'Williamsburg'], [/\bqueens\b/, 'Astoria'], [/\b(manhattan|times square)\b/, 'Midtown'], [/\b(nyu|lower east side)\b/, 'East Village']],
+	toronto: [[/\b(u of t|uoft|university)\b/, 'The Annex'], [/\bkensington\b/, 'Kensington Market']],
+	lahore: [[/\b(defence|defense)\b/, 'DHA'], [/\b(old city|walled city|lohari)\b/, 'Anarkali'], [/\bjohar\b/, 'Johar Town'], [/\bmodel\b/, 'Model Town']],
+};
 
 const DIET_WORDS = [
 	['vegan', /\b(vegan|plant[- ]based)\b/],
@@ -39,7 +48,8 @@ function parseHour(text) {
  * @returns {{category?:string, dietary?:string[], maxPrice?:number, neighbourhood?:string,
  *   when?:string, after?:number, before?:number, q?:string, sort?:string}}
  */
-export function parseSearch(message) {
+export function parseSearch(message, citySlug) {
+	const city = cityOf(citySlug);
 	const text = String(message || '').toLowerCase();
 	const f = {};
 
@@ -53,14 +63,18 @@ export function parseSearch(message) {
 	const dietary = DIET_WORDS.filter(([, re]) => re.test(text)).map(([key]) => key);
 	if (dietary.length) f.dietary = dietary;
 
-	const price = /(?:under|below|less than|max(?:imum)?|up to|no more than|for)\s*\$?\s*(\d+(?:\.\d{1,2})?)/.exec(text) || /\$\s*(\d+(?:\.\d{1,2})?)\s*(?:or less|max|tops)/.exec(text);
-	if (price) f.maxPrice = Number(price[1]);
-	else if (/\b(cheap|cheapest|budget|lowest price)\b/.test(text)) f.sort = 'cheapest';
+	// "under £5", "below 500 rupees", "max rs 400", "$6 or less", "c$7"
+	const cur = '(?:£|\\$|c\\$|ca\\$|rs\\.?|pkr|usd|cad|gbp)?';
+	const price = new RegExp(`(?:under|below|less than|max(?:imum)?|up to|no more than|within)\\s*${cur}\\s*(\\d[\\d,]*(?:\\.\\d{1,2})?)`).exec(text) || new RegExp(`${cur}\\s*(\\d[\\d,]*(?:\\.\\d{1,2})?)\\s*(?:rupees|rs|pounds|dollars|bucks)?\\s*(?:or less|max|tops)`).exec(text);
+	if (price) f.maxPrice = Number(price[1].replace(/,/g, ''));
+	else if (/\b(cheap|cheapest|budget|lowest price|sasta)\b/.test(text)) f.sort = 'cheapest';
 
-	const hood = NEIGHBOURHOODS.find((n) => text.includes(n.name.toLowerCase()));
+	const hood = city.neighbourhoods.find((n) => text.includes(n.name.toLowerCase()));
 	if (hood) f.neighbourhood = hood.name;
-	else if (/\b(campus|university|uni)\b/.test(text)) f.neighbourhood = 'University Hill';
-	else if (/\b(downtown|old town)\b/.test(text)) f.neighbourhood = 'Old Town';
+	else {
+		const alias = (ALIASES[city.slug] || []).find(([re]) => re.test(text));
+		if (alias) f.neighbourhood = alias[1];
+	}
 
 	if (/\b(right now|now|asap|soon|next hour|immediately)\b/.test(text)) f.when = 'now';
 	else if (/\btomorrow\b/.test(text)) f.when = 'tomorrow';
@@ -78,8 +92,8 @@ export function parseSearch(message) {
 	// A food word becomes a keyword, unless it only restates the category.
 	const words = text.match(/[a-z]+/g) || [];
 	const food = words.map(stem).find((w) => FOOD_WORDS.some((fw) => stem(fw) === w));
-	if (food && !(f.category === 'grocery' && /^(fruit|vegetable|veg|produce)$/.test(food)) && !(f.category === 'dessert' && /^(cake|donut)$/.test(food))) {
-		f.q = food === 'veg' ? 'vegetable' : food;
+	if (food && !(f.category === 'grocery' && /^(fruit|vegetable|veg|produce|sabzi)$/.test(food)) && !(f.category === 'dessert' && /^(cake|donut)$/.test(food))) {
+		f.q = { veg: 'vegetable', doughnut: 'donut', chip: 'chips', sabzi: 'sabzi' }[food] || food;
 	}
 	return f;
 }
