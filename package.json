@@ -1,0 +1,26 @@
+{
+  "name": "second-plate",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Second Plate: a MERN food-rescue demo. Restaurants sell end-of-day surplus food in surprise bags; Pip, an AI assistant (Gemini), searches live listings.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "build:client": "node client/build.mjs",
+    "test": "node --test server/test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongoose": "^8.9.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
