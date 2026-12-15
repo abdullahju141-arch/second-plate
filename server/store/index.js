@@ -67,7 +67,14 @@ export async function ensureOffers(store, config, now = new Date()) {
 			for (const bag of business.bags) wanted.push([business, bag, date]);
 		}
 	}
-	const existing = new Set((await store.offers.find({ date: { $in: [...dates] } })).map((o) => `${o.bagKey}@${o.date}`));
+	const current = await store.offers.find({ date: { $in: [...dates] } });
+	const existing = new Set(current.map((o) => `${o.bagKey}@${o.date}`));
+	// Keep photos in step with the data file when a photo is swapped.
+	const photoOf = new Map(BUSINESSES.flatMap((b) => b.bags.map((bag) => [`${b.city}/${b.slug}/${bag.key}`, PHOTOS[bag.photo] || ''])));
+	for (const o of current) {
+		const photo = photoOf.get(o.bagKey);
+		if (photo !== undefined && o.photo !== photo) await store.offers.update(o.id, { photo });
+	}
 	const missing = wanted.filter(([b, bag, date]) => !existing.has(`${b.city}/${b.slug}/${bag.key}@${date}`)).map(([b, bag, date]) => offerFor(b, bag, date));
 	if (missing.length) await store.offers.insertMany(missing);
 	// The memory store has no TTL index, so tidy up old days here. Listings from

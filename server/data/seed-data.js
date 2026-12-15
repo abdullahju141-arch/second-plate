@@ -96,7 +96,6 @@ export const PHOTOS = {
 	artisan: '1763297014734-e2ac58a6f3c0',
 	cinnamon: '1775582662806-2972d4878175',
 	bagels: '1645995884824-8a7230f158f8',
-	bagelSandwich: '1770817985811-51c1e1f3e514',
 	scones: '1763390896467-1ca4a95c6261',
 	sausageRolls: '1743012492397-c6680eaa2c5d',
 	donuts: '1527515545081-5db817172677',
@@ -104,7 +103,6 @@ export const PHOTOS = {
 	macarons: '1569864358642-9d1684040f43',
 	pastryTray: '1483695028939-5bb13f8648b0',
 	cakeSlices: '1778447964490-8e52582f081c',
-	cheesecake: '1708175313856-8573b2bf8a3a',
 	pastryCase: '1643944471768-2d2eac3afb6d',
 	coffeeCroissant: '1763647872237-c76e660cf38b',
 	coffeeCake: '1467189386127-c4e5e31ee213',
@@ -121,7 +119,6 @@ export const PHOTOS = {
 	tikka: '1762922425226-8cfe6987e7b0',
 	curry: '1603894584373-5ac82b2ae398',
 	biryani: '1631515243349-e0cb75fb8d3a',
-	biryaniServe: '1782541370275-6761522e39d1',
 	falafel: '1786174045076-1cd880429ef1',
 	shawarma: '1529006557810-274b9b2fc783',
 	mezze: '1786174045055-1eb50942e273',
@@ -131,7 +128,6 @@ export const PHOTOS = {
 	pasta: '1473093295043-cdd812d0e601',
 	produce: '1610348725531-843dff563e2c',
 	vegStall: '1542838132-92c53300491e',
-	fruitBox: '1588964895597-cfccd6e2dbf9',
 	chai: '1636920272028-c27f1ae474c3',
 	samosa: '1601050690597-df0568f70950',
 	jalebi: '1778448806852-db6a837fa98f',
@@ -187,7 +183,7 @@ export const BUSINESSES = [
 	/* ---------------- New York ---------------- */
 	{ city: 'new-york', slug: 'kettle-and-rye', name: 'Kettle & Rye Bagels', category: 'bakery', neighbourhood: 'East Village', address: '218 Orchardine St, East Village', about: 'Kettle-boiled bagels and schmears since 2009.', bags: [
 		{ key: 'bagels', title: 'Yesterday’s Bagels', photo: 'bagels', art: 'bagel', price: 4.99, value: 15, qty: 8, start: 8, end: 9.5, dietary: V, contents: 'Half a dozen of yesterday’s bagels: plain, sesame, everything or poppy.', allergens: 'Wheat (gluten), sesame. May contain milk.' },
-		{ key: 'lunch', title: 'Bagel Sandwich Bag', photo: 'bagelSandwich', art: 'sandwich', price: 6.99, value: 20, qty: 4, start: 14.5, end: 15.5, dietary: [], contents: 'Two filled bagels from the lunch counter: lox, turkey club or veggie.', allergens: 'Wheat (gluten), sesame, milk, fish, eggs.' },
+		{ key: 'lunch', title: 'Bagel Sandwich Bag', photo: 'sandwiches', art: 'sandwich', price: 6.99, value: 20, qty: 4, start: 14.5, end: 15.5, dietary: [], contents: 'Two filled bagels from the lunch counter: lox, turkey club or veggie.', allergens: 'Wheat (gluten), sesame, milk, fish, eggs.' },
 	] },
 	{ city: 'new-york', slug: 'graham-ave-bakery', name: 'Graham Avenue Bakery', category: 'bakery', neighbourhood: 'Williamsburg', address: '81 Halsey Lane, Williamsburg', about: 'Croissants, babka and country loaves.', bags: [
 		{ key: 'pastry', title: 'Pastry Surprise Bag', photo: 'pastryTray', art: 'croissant', price: 5.99, value: 18, qty: 6, start: 18, end: 19, dietary: V, contents: 'Croissants, babka slices, muffins or cookies from today.', allergens: 'Wheat (gluten), milk, eggs. May contain nuts.' },
@@ -213,7 +209,7 @@ export const BUSINESSES = [
 		{ key: 'produce', title: 'Produce Rescue Bag', photo: 'vegStall', art: 'basket', price: 5.99, value: 22, qty: 8, start: 19, end: 20, dietary: ['vegan', 'gluten-free'], contents: 'About 7 lb of fruit and vegetables that are a little bruised or near their date.', allergens: 'None expected.' },
 	] },
 	{ city: 'new-york', slug: 'astoria-sweets', name: 'Astoria Sweets', category: 'dessert', neighbourhood: 'Astoria', address: '25-08 Broadmore St, Astoria', about: 'Cheesecake, baklava and layer cakes.', bags: [
-		{ key: 'cake', title: 'Cheesecake & Cake Bag', photo: 'cheesecake', art: 'cupcake', price: 5.99, value: 19, qty: 4, start: 20, end: 21, dietary: V, contents: 'Two or three slices of cheesecake and layer cake.', allergens: 'Wheat (gluten), milk, eggs. May contain nuts.' },
+		{ key: 'cake', title: 'Cheesecake & Cake Bag', photo: 'cakeSlices', art: 'cupcake', price: 5.99, value: 19, qty: 4, start: 20, end: 21, dietary: V, contents: 'Two or three slices of cheesecake and layer cake.', allergens: 'Wheat (gluten), milk, eggs. May contain nuts.' },
 	] },
 
 	/* ---------------- Toronto ---------------- */
@@ -241,7 +237,7 @@ export const BUSINESSES = [
 		{ key: 'tacos', title: 'Taco & Burrito Bag', photo: 'tacos', art: 'sandwich', price: 6.99, value: 20, qty: 5, start: 21, end: 22, dietary: [], contents: 'Four tacos or a burrito and two tacos, with salsa.', allergens: 'Milk. Flour tortillas contain wheat (gluten).' },
 	] },
 	{ city: 'toronto', slug: 'kensington-produce', name: 'Kensington Produce', category: 'grocery', neighbourhood: 'Kensington Market', address: '12 Baldmore St, Kensington Market', about: 'Fruit and veg stall with daily deliveries.', bags: [
-		{ key: 'produce', title: 'Fruit & Veg Box', photo: 'fruitBox', art: 'basket', price: 5.99, value: 20, qty: 8, start: 18, end: 19, dietary: ['vegan', 'gluten-free'], contents: 'About 3 kg of fruit and vegetables that are a little bruised or near their date.', allergens: 'None expected.' },
+		{ key: 'produce', title: 'Fruit & Veg Box', photo: 'vegStall', art: 'basket', price: 5.99, value: 20, qty: 8, start: 18, end: 19, dietary: ['vegan', 'gluten-free'], contents: 'About 3 kg of fruit and vegetables that are a little bruised or near their date.', allergens: 'None expected.' },
 	] },
 	{ city: 'toronto', slug: 'sweet-lane', name: 'Sweet Lane Cupcakes', category: 'dessert', neighbourhood: 'The Annex', address: '402 Brunsfield Ave, The Annex', about: 'Cupcakes, cookies and celebration cakes.', bags: [
 		{ key: 'sweets', title: 'Cupcake & Cookie Bag', photo: 'cupcakes', art: 'cupcake', price: 5.49, value: 18, qty: 4, start: 19, end: 20, dietary: V, contents: 'Four cupcakes, or two cupcakes and a box of cookies.', allergens: 'Wheat (gluten), milk, eggs. May contain nuts.' },
@@ -257,7 +253,7 @@ export const BUSINESSES = [
 		{ key: 'samosa', title: 'Samosa & Pakora Bag', photo: 'samosa', art: 'falafel', price: 250, value: 700, qty: 5, start: 17.5, end: 18.5, dietary: ['vegetarian', 'halal'], contents: 'Six samosas or a mix of samosas and pakoras, with chutney.', allergens: 'Wheat (gluten). Fried in shared oil.' },
 	] },
 	{ city: 'lahore', slug: 'anarkali-biryani', name: 'Anarkali Biryani House', category: 'restaurant', neighbourhood: 'Anarkali', address: 'Gali Nanbai, near Old Anarkali', about: 'Spicy Lahori biryani cooked in degs every day.', bags: [
-		{ key: 'biryani', title: 'Biryani Bag', photo: 'biryaniServe', art: 'curry', price: 550, value: 1600, qty: 6, start: 22, end: 23, dietary: ['halal'], contents: 'Two plates of chicken biryani with raita and salad.', allergens: 'Milk (raita).' },
+		{ key: 'biryani', title: 'Biryani Bag', photo: 'biryani', art: 'curry', price: 550, value: 1600, qty: 6, start: 22, end: 23, dietary: ['halal'], contents: 'Two plates of chicken biryani with raita and salad.', allergens: 'Milk (raita).' },
 	] },
 	{ city: 'lahore', slug: 'johar-town-karahi', name: 'Johar Town Karahi Corner', category: 'restaurant', neighbourhood: 'Johar Town', address: '14-B, Block G1, Johar Town', about: 'Chicken and mutton karahi, cooked to order.', bags: [
 		{ key: 'karahi', title: 'Karahi Night Bag', photo: 'karahi', art: 'curry', price: 800, value: 2400, qty: 4, start: 23, end: 23.75, dietary: ['halal'], contents: 'Half a kilo of chicken karahi with naan.', allergens: 'Milk, wheat (gluten).' },

@@ -162,3 +162,12 @@ test('Pip (keyword mode) searches real bags and never widens a diet', async () =
 		assert.ok(o.dietary.includes('vegetarian'));
 	}
 });
+
+test('a swapped photo reaches listings that already exist', async () => {
+	const h = await createHarness();
+	const offer = (await h.store.offers.find({ city: 'lahore', businessSlug: 'anarkali-biryani' }))[0];
+	await h.store.offers.update(offer.id, { photo: 'old-photo' });
+	const { ensureOffers } = await import('../store/index.js');
+	await ensureOffers(h.store, h.config);
+	assert.equal((await h.store.offers.findById(offer.id)).photo, '1631515243349-e0cb75fb8d3a');
+});

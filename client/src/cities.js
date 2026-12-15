@@ -10,7 +10,7 @@ export const CITY_COPY = {
 		suggestions: ['Bagels for breakfast', 'Pizza tonight', 'Halal dinner under $8', 'Something sweet'],
 		starters: ['What’s available right now?', 'Bagels in the East Village', 'Pizza in Astoria tonight', 'Dumplings in Midtown', 'Vegan under $6', 'How does pickup work?'],
 		placeholder: 'Ask Pip: “pizza under $7 tonight”',
-		hero: [['1645995884824-8a7230f158f8', 'bagel'], ['1611915365928-565c527a0590', 'pizza'], ['1638866281450-3933540af86a', 'bowl'], ['1708175313856-8573b2bf8a3a', 'cupcake']],
+		hero: [['1645995884824-8a7230f158f8', 'bagel'], ['1611915365928-565c527a0590', 'pizza'], ['1638866281450-3933540af86a', 'bowl'], ['1527515545081-5db817172677', 'donut']],
 	},
 	toronto: {
 		suggestions: ['Poutine tonight', 'Bakery bags in Leslieville', 'Halal shawarma', 'Vegan under $6'],
